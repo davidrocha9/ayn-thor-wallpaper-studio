@@ -119,6 +119,31 @@ for (const [width, height] of sizes) {
   })
 }
 
+test('restoring a portrait wallpaper does not add desktop page scroll', async () => {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' })
+  try {
+    const page = await context.newPage()
+    const waitForLibrary = () => page.waitForSelector('.control-panel[aria-busy="false"]')
+    const pageHeight = () => page.evaluate(() => document.scrollingElement.scrollHeight)
+    await page.goto(baseURL)
+    await waitForLibrary()
+    const emptyHeight = await pageHeight()
+    const buffer = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="600" height="1000"><rect width="600" height="1000" fill="#5897a8"/></svg>')
+    await page.locator('input[type="file"]').setInputFiles({ name: 'portrait.svg', mimeType: 'image/svg+xml', buffer })
+    const wallpaper = page.getByRole('button', { name: 'Use portrait.svg', exact: true })
+    await wallpaper.click()
+    await page.waitForSelector('.control-panel[data-storage-status="saved"]')
+
+    await page.reload()
+    await waitForLibrary()
+    assert.equal(await wallpaper.getAttribute('aria-pressed'), 'true')
+    await page.locator('.media-thumbnail img').evaluate((image) => image.decode())
+    assert.equal(await pageHeight(), emptyHeight, 'restored thumbnails must not increase the desktop page height')
+  } finally {
+    await context.close()
+  }
+})
+
 test('library displays six entries per page and fills the desktop panel', async () => {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' })
   try {

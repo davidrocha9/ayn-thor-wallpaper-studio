@@ -370,8 +370,14 @@
     grid-template-rows: repeat(3, minmax(0, 1fr));
   }
   .media-thumbnail {
+    position: relative;
     flex: 1;
     aspect-ratio: auto;
+  }
+  /* Let the desktop grid size thumbnails, not the images' intrinsic dimensions. */
+  .media-thumbnail > img {
+    position: absolute;
+    inset: 0;
   }
 }
 
