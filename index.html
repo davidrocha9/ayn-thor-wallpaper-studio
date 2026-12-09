@@ -12,6 +12,18 @@
       content="Frame images and video for both AYN Thor displays and export native-resolution wallpapers."
     />
     <title>Thor Wallpaper Studio</title>
+    <script>
+      (function () {
+        try {
+          var stored = localStorage.getItem('thor-studio-theme')
+          var dark = stored ? stored === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches
+          var root = document.documentElement
+          root.classList.toggle('dark', dark)
+          root.style.colorScheme = dark ? 'dark' : 'light'
+          if (dark) document.querySelector('meta[name="theme-color"]').setAttribute('content', '#0b0d12')
+        } catch (e) {}
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -4,20 +4,27 @@ import { DevicePreview } from '@/components/device-preview'
 import { DropOverlay } from '@/components/drop-overlay'
 import { Library } from '@/components/library'
 import { StudioContext } from '@/components/studio-context'
+import { ThemeToggle } from '@/components/theme-toggle'
 import { Button } from '@/components/ui/button'
 import { Toaster } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { useStudio } from '@/hooks/use-studio'
+import { useTheme } from '@/hooks/use-theme'
 import { useWorkspaceMotion } from '@/hooks/use-workspace-motion'
 
 function App() {
   const studio = useStudio()
+  const { theme } = useTheme()
   const workspaceRef = useWorkspaceMotion(!!studio.video)
 
   return (
     <StudioContext.Provider value={studio}>
       <TooltipProvider delayDuration={250}>
         <div className="studio-shell relative">
+          <div className="theme-toggle-slot">
+            <ThemeToggle />
+          </div>
+
           <div className="studio-layout">
             <main ref={workspaceRef} className="studio-workspace" aria-label="Thor wallpaper editor">
               <Library />
@@ -52,7 +59,7 @@ function App() {
           <DropOverlay />
           <ClipProgressDialog />
           <Toaster
-            theme="light"
+            theme={theme}
             position="bottom-center"
             offset={{ bottom: 26 }}
             toastOptions={{ className: 'text-xs' }}
