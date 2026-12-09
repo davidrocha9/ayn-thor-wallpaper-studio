@@ -20,7 +20,7 @@ export function DropOverlay() {
         </div>
         <strong className="text-[15px] font-semibold">Drop to import</strong>
         <span className="text-xs text-muted-foreground">
-          Images &amp; video &middot; one wallpaper across both screens
+          Images, GIFs &amp; video &middot; one wallpaper across both screens
         </span>
       </div>
     </div>

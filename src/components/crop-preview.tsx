@@ -34,15 +34,17 @@ export function CropPreview({ item, selection, ratio, disabled, onChange }: Crop
     const player = item.type === 'video' ? item.el as HTMLVideoElement : null
     let raf = 0
     let lastTime = -1
-    const paint = () => {
-      if (!player || (player.readyState >= 2 && player.currentTime !== lastTime)) {
+    const paint = (now: number) => {
+      if (item.type === 'gif') item.gif.preview(now)
+      const frame = item.type === 'gif' ? item.gif.frameIndex : player?.currentTime ?? 0
+      if (frame !== lastTime && (!player || player.readyState >= 2)) {
         ctx.clearRect(0, 0, canvas.width, canvas.height)
         ctx.drawImage(item.el, source.x, source.y, source.width, source.height, 0, 0, canvas.width, canvas.height)
-        lastTime = player?.currentTime ?? 0
+        lastTime = frame
       }
-      if (player || item.animated) raf = requestAnimationFrame(paint)
+      if (player || (item.type === 'gif' && item.duration > 0)) raf = requestAnimationFrame(paint)
     }
-    paint()
+    paint(performance.now())
     return () => cancelAnimationFrame(raf)
   }, [item])
 

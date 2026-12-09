@@ -43,7 +43,7 @@ function App() {
           <input
             ref={studio.fileInputRef}
             type="file"
-            accept="image/*,video/*"
+            accept="image/*,video/*,.gif"
             multiple
             hidden
             onChange={studio.onFileInputChange}

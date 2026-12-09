@@ -80,7 +80,6 @@ export type Fit = (typeof FITS)[number]
 
 export type StillFormat = 'png' | 'jpeg' | 'webp'
 export type VideoOutput = 'still' | 'clip'
-export type MediaKind = 'image' | 'video'
 
 export interface Framing {
   fit: Fit
@@ -102,21 +101,24 @@ export interface Layer extends Framing {
   screenFraming: Record<ScreenKey, Framing> | null
 }
 
-export interface MediaItem {
+interface MediaSource {
   file: File
   id: string
   name: string
   url: string
-  type: MediaKind
-  el: HTMLImageElement | HTMLVideoElement
   width: number
   height: number
   duration: number
   thumbUrl: string
-  animated: boolean
   sourceCrop?: CropRect
   cropAspectLocked?: boolean
 }
+
+export type MediaItem = MediaSource & (
+  | { type: 'image'; el: HTMLImageElement }
+  | { type: 'video'; el: HTMLVideoElement }
+  | { type: 'gif'; el: HTMLCanvasElement; gif: import('./gif').GifPlayback }
+)
 
 export const defaultLayer = (): Layer => ({
   layout: 'physical',
@@ -254,14 +256,16 @@ export function drawScene(
   let srcW = 0
   let srcH = 0
   if (item.type === 'video') {
-    const video = item.el as HTMLVideoElement
+    const video = item.el
     if (video.readyState < 2) return
     srcW = video.videoWidth
     srcH = video.videoHeight
+  } else if (item.type === 'gif') {
+    srcW = item.el.width
+    srcH = item.el.height
   } else {
-    const img = item.el as HTMLImageElement
-    srcW = img.naturalWidth || img.width
-    srcH = img.naturalHeight || img.height
+    srcW = item.el.naturalWidth || item.el.width
+    srcH = item.el.naturalHeight || item.el.height
   }
   if (!srcW || !srcH) return
   const source = item.sourceCrop ?? { x: 0, y: 0, width: srcW, height: srcH }

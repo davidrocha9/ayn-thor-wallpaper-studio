@@ -57,7 +57,7 @@ export function Library() {
             <ImageIcon className="mx-auto mb-3 size-7 text-muted-foreground/50" aria-hidden="true" />
             <p className="text-sm font-medium">{isRestoring ? 'Loading your library…' : 'No media yet'}</p>
             <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-              Import an image or video to get started.
+              Import an image, GIF, or video to get started.
             </p>
           </div>
         </div>
@@ -71,7 +71,7 @@ export function Library() {
                 <button type="button" onClick={() => applyMedia(item.id)} title={item.name} aria-label={`Use ${item.name}`} aria-pressed={applied} className="flex h-full w-full flex-col text-left focus-visible:-outline-offset-2">
                   <div className="media-thumbnail relative w-full bg-muted">
                     {item.thumbUrl && <img src={item.thumbUrl} alt="" draggable={false} className="block size-full object-cover" />}
-                    {item.type === 'video' && <span className="absolute bottom-1 left-1 rounded bg-black/70 px-1 text-[9px] text-white">Video</span>}
+                    {item.type !== 'image' && <span className="absolute bottom-1 left-1 rounded bg-black/70 px-1 text-[9px] text-white">{item.type === 'gif' ? 'GIF' : 'Video'}</span>}
                   </div>
                   <div className="w-full shrink-0 truncate px-2 py-2 text-[11px]">{item.name}</div>
                 </button>

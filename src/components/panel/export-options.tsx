@@ -17,6 +17,7 @@ export function ExportOptions() {
     clipDuration,
     clipFps,
     video,
+    hasAnimatedGif,
     setStillFormat,
     setQuality,
     setVideoOutput,
@@ -24,7 +25,8 @@ export function ExportOptions() {
     setClipFps,
   } = useStudioContext()
   const label = videoLabel()
-  const clipMode = !!video && videoOutput === 'clip' && caps.clip
+  const hasClipSource = !!video || hasAnimatedGif
+  const clipMode = hasClipSource && videoOutput === 'clip' && caps.clip
 
   return (
     <div>
@@ -69,9 +71,9 @@ export function ExportOptions() {
         </Field>
       )}
 
-      {video && (
+      {hasClipSource && (
         <Field>
-          <FieldTop label="Video output" value={label} />
+          <FieldTop label={hasAnimatedGif ? 'GIF output' : 'Video output'} value={label} />
           <ToggleGroup
             type="single"
             value={videoOutput}

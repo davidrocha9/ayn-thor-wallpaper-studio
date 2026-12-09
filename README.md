@@ -1,6 +1,6 @@
 # Thor Wallpaper Studio
 
-Create matching wallpapers for both AYN Thor screens from one image or video. Preview them on your device’s colorway, adjust the framing, and export both screens at native resolution.
+Create matching wallpapers for both AYN Thor screens from one image, GIF, or video. Preview them on your device’s colorway, adjust the framing, and export both screens at native resolution.
 
 **[Open Thor Wallpaper Studio →](https://ayn-thor-wallpaper-studio.pages.dev/)**
 
@@ -23,7 +23,7 @@ Free to use, works on desktop and mobile, and processes your files locally in yo
 
 ## How to use it
 
-1. **Import media.** Click **Import media** or drop an image or video onto the page. Select a thumbnail to use it across both screens.
+1. **Import media.** Click **Import media** or drop an image, GIF, or video onto the page. Select a thumbnail to use it across both screens.
 2. **Frame your wallpaper.** Leave **Link screens** on to edit both displays together, or turn it off and choose **Top** or **Bottom** to adjust either screen’s portion independently. Toggling never re-fits, duplicates, or moves the wallpaper: each screen keeps its current crop of the spanning background. Drag a screen to pan; on desktop, scroll over it to zoom. While unlinked, these gestures affect only that screen. Re-linking keeps independent adjustments and applies subsequent motion to both crops together. Settings stay saved after a reload.
 3. **Optionally cut the source.** Click the **crop icon on a library item**, move or resize the selection over the original, then click **Apply crop**. This updates the same library item without creating a new image or resetting your wallpaper framing. The original file, crop selection, and aspect-ratio preference stay saved. Reopen cropping to adjust the selection, or choose **Restore original** and apply to remove the crop. **Cancel** discards the selection without changing your wallpaper. The selection follows the Thor aspect ratio by default; unlock it for a free crop.
 4. **Export both screens.** Open **Export settings** to choose a format, then click **Export both screens** to download the matching files.
@@ -44,13 +44,13 @@ Cover, Contain, and Stretch are available in either alignment. Switching alignme
 
 **Without screen gap** retains the original **1920 × 2160** split without gap or pixel-density compensation. Existing saved workspaces keep this mode until you explicitly switch them. The two modes also differ in pixel-density compensation, not just the hidden gap.
 
-Images export as **PNG, JPEG, or WebP**. Videos can export as a still frame or a **2–15 second clip** at 30 or 60 fps. Clip support and format depend on your browser; Chrome or Edge is recommended. Keep the tab visible while recording a clip.
+Images export as **PNG, JPEG, or WebP**. Videos and animated GIFs can export as a still frame or a **2–15 second video clip** at 30 or 60 fps. GIFs loop in the preview and export as video, not as `.gif` files. Clip support and format depend on your browser; Chrome or Edge is recommended. Keep the tab visible while recording a clip.
 
 The library holds up to **24 files**, with **six per page**. Both screens share the selected source file and spanning coordinate system, with either linked or independent adjustments. Screen alignment can be changed while linked and remains in effect when unlinked. **Reset framing** resets the shared composition while linked, or only the selected screen while independent.
 
 ## Privacy and saved files
 
-Your images and videos stay in your browser and aren’t uploaded to a server. The library, selected wallpaper, and settings are saved locally so you can return to them later.
+Your images, GIFs, and videos stay in your browser and aren’t uploaded to a server. The library, selected wallpaper, and settings are saved locally so you can return to them later.
 
 Saved files are specific to your browser and site address. Clearing site data removes them, and private browsing or storage limits may prevent saving. **Remove** and **Clear library** also delete the corresponding saved files.
 

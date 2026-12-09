@@ -101,7 +101,7 @@ export function CropDialog({ item }: { item: MediaItem }) {
       </DialogTrigger>
       <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-xl" showCloseButton={!importing} aria-describedby={undefined}>
         <DialogHeader>
-          <DialogTitle>{item.type === 'video' ? 'Crop Video' : 'Crop Image'}</DialogTitle>
+          <DialogTitle>{item.type === 'video' ? 'Crop Video' : item.type === 'gif' ? 'Crop GIF' : 'Crop Image'}</DialogTitle>
         </DialogHeader>
         <CropEditor key={item.id} item={item} ratio={layout.width / layout.height} onClose={() => setOpen(false)} />
       </DialogContent>

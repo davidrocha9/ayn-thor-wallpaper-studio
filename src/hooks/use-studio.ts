@@ -67,6 +67,7 @@ export interface Studio {
   setLayout: (layout: LayoutMode) => void
   media: MediaItem[]
   video: HTMLVideoElement | null
+  hasAnimatedGif: boolean
   hasMedia: boolean
   isRestoring: boolean
   importing: boolean
@@ -169,7 +170,8 @@ export function useStudio(): Studio {
   }
 
   const wallpaper = getMediaFrom(media, layer.mediaId)
-  const video = wallpaper?.type === 'video' ? (wallpaper.el as HTMLVideoElement) : null
+  const video = wallpaper?.type === 'video' ? wallpaper.el : null
+  const hasAnimatedGif = wallpaper?.type === 'gif' && wallpaper.duration > 0
   const hasMedia = !!wallpaper
 
   /* ---------------------------------------------------------------- *
@@ -250,7 +252,7 @@ export function useStudio(): Studio {
     }
     const files = Array.from(fileList).filter(isMediaFile)
     if (!files.length) {
-      toast('Images and videos only.')
+      toast('Images, GIFs, and videos only.')
       return
     }
     if (mediaRef.current.length >= MAX_MEDIA) {
@@ -488,7 +490,7 @@ export function useStudio(): Studio {
     const item = getMedia(layerRef.current.mediaId)
     return !!(
       item &&
-      item.type === 'video' &&
+      (item.type === 'video' || (item.type === 'gif' && item.duration > 0)) &&
       videoOutputRef.current === 'clip' &&
       caps.clip
     )
@@ -497,10 +499,11 @@ export function useStudio(): Studio {
   const ensureFrameReady = async (item: MediaItem | null) => {
     if (!item) return false
     if (item.type === 'video') {
-      return waitForVideoFrame(item.el as HTMLVideoElement)
+      return waitForVideoFrame(item.el)
     }
+    if (item.type === 'gif') return true
 
-    const image = item.el as HTMLImageElement
+    const image = item.el
     if (image.complete && (image.naturalWidth || image.width)) return true
     try {
       await new Promise<void>((resolve, reject) => {
@@ -573,10 +576,10 @@ export function useStudio(): Studio {
     }
 
     const item = getMedia(framing.mediaId)
-    if (!item || item.type !== 'video') return exportStill(key, framing)
+    if (!item || item.type === 'image') return exportStill(key, framing)
 
     const def = SCREENS[key]
-    const video = item.el as HTMLVideoElement
+    const video = item.type === 'video' ? item.el : null
     const fps = clipFpsRef.current
     const duration = clipDurationRef.current
 
@@ -591,20 +594,21 @@ export function useStudio(): Studio {
     const sceneCtx = scene.getContext('2d', { alpha: false })
     if (!sceneCtx) return false
 
-    const paintFrame = () => {
+    const paintFrame = (elapsedMs: number) => {
+      if (item.type === 'gif') item.gif.paint(elapsedMs)
       drawScene(sceneCtx, getScreenFraming(framing, key), item)
       drawSpanRegion(ctx, scene, key, layout)
     }
 
     const ready = await ensureFrameReady(item)
     if (!ready) {
-      toast('That video is not ready to record yet.')
+      toast('That file is not ready to record yet.')
       return false
     }
 
-    const wasPaused = video.paused
-    const wasLoop = video.loop
-    const startTime = Number.isFinite(video.currentTime) ? video.currentTime : 0
+    const wasPaused = video?.paused
+    const wasLoop = video?.loop ?? false
+    const startTime = video && Number.isFinite(video.currentTime) ? video.currentTime : 0
 
     let stream: MediaStream | null = null
     let recorder: MediaRecorder | null = null
@@ -612,6 +616,7 @@ export function useStudio(): Studio {
     let stopped: Promise<void> | null = null
 
     const restorePlayer = () => {
+      if (!video) return
       try {
         video.loop = wasLoop
       } catch {
@@ -652,18 +657,20 @@ export function useStudio(): Studio {
         recorder.onstop = () => resolve()
       })
 
-      video.loop = true
-      video.muted = true
-      if (video.ended) {
-        try {
-          video.currentTime = 0
-        } catch {
-          /* ignore */
+      if (video) {
+        video.loop = true
+        video.muted = true
+        if (video.ended) {
+          try {
+            video.currentTime = 0
+          } catch {
+            /* ignore */
+          }
         }
+        void video.play().catch(() => {})
       }
-      void video.play().catch(() => {})
 
-      paintFrame()
+      paintFrame(0)
       recorder.start(120)
       lastPctRef.current = -1
       setProgress({ open: true, key, pct: 0 })
@@ -672,7 +679,7 @@ export function useStudio(): Studio {
       const started = performance.now()
       await new Promise<void>((resolve) => {
         const frame = (now: number) => {
-          paintFrame()
+          paintFrame(now - started)
           const elapsed = Math.min((now - started) / 1000, duration)
           lastPct(Math.round((duration > 0 ? elapsed / duration : 1) * 100))
           if (cancelRef.current || elapsed >= duration) {
@@ -693,7 +700,7 @@ export function useStudio(): Studio {
       stream.getTracks().forEach((track) => track.stop())
 
       try {
-        video.currentTime = startTime
+        if (video) video.currentTime = startTime
       } catch {
         /* ignore */
       }
@@ -819,6 +826,7 @@ export function useStudio(): Studio {
 
   useEffect(() => {
     let raf = 0
+    let lastGifFrame = -1
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
     const onMotionChange = () => {
       if (!motion.matches) return
@@ -829,8 +837,17 @@ export function useStudio(): Studio {
 
     const paint = (now: number) => {
       const activeItem = getMedia(layerRef.current.mediaId)
-      const player = activeItem?.type === 'video' ? (activeItem.el as HTMLVideoElement) : null
-      const animate = activeItem?.animated || (player && !player.paused && !player.ended)
+      const player = activeItem?.type === 'video' ? activeItem.el : null
+      // Hold the preview frame during still exports, and leave the GIF clock to the recorder during clips.
+      let gifChanged = false
+      if (activeItem?.type === 'gif' && activeItem.duration > 0 && !exportingRef.current) {
+        activeItem.gif.preview(now)
+        gifChanged = activeItem.gif.frameIndex !== lastGifFrame
+        lastGifFrame = activeItem.gif.frameIndex
+      } else {
+        lastGifFrame = -1
+      }
+      const animate = gifChanged || (player && !player.paused && !player.ended)
 
       if (dirtyRef.current || animate || SCREEN_KEYS.some((key) => previewCrossfades[key].active)) {
         paintSpanPreviews(now, !motion.matches)
@@ -916,6 +933,7 @@ export function useStudio(): Studio {
     setLayout,
     media,
     video,
+    hasAnimatedGif,
     hasMedia,
     isRestoring,
     importing,

@@ -1,8 +1,13 @@
 import type { MediaItem } from './thor'
 import { normalizeCropRect, type CropRect } from './crop.ts'
 
+function isGif(file: File): boolean {
+  return file.type === 'image/gif' ||
+    ((!file.type || file.type === 'application/octet-stream') && /\.gif$/i.test(file.name))
+}
+
 export function isMediaFile(file: File): boolean {
-  return file.type.startsWith('image/') || file.type.startsWith('video/')
+  return isGif(file) || file.type.startsWith('image/') || file.type.startsWith('video/')
 }
 
 function loadImage(url: string): Promise<HTMLImageElement> {
@@ -91,11 +96,11 @@ export function disposeMedia(item: MediaItem) {
 /** The decoded element always retains the original source, even after cropping. */
 export function getSourceMedia(item: MediaItem): MediaItem {
   const width = item.type === 'video'
-    ? (item.el as HTMLVideoElement).videoWidth
-    : (item.el as HTMLImageElement).naturalWidth
+    ? item.el.videoWidth
+    : item.type === 'gif' ? item.el.width : item.el.naturalWidth
   const height = item.type === 'video'
-    ? (item.el as HTMLVideoElement).videoHeight
-    : (item.el as HTMLImageElement).naturalHeight
+    ? item.el.videoHeight
+    : item.type === 'gif' ? item.el.height : item.el.naturalHeight
   return { ...item, width: width || item.width, height: height || item.height, sourceCrop: undefined }
 }
 
@@ -122,11 +127,19 @@ export async function loadMedia(file: File, id: string = crypto.randomUUID(), so
     height: 0,
     duration: 0,
     thumbUrl: '',
-    animated: false,
   }
 
   let player: HTMLVideoElement | null = null
   try {
+    if (isGif(file)) {
+      const { decodeGif } = await import('./gif.ts')
+      const gif = await decodeGif(file)
+      return withSourceCrop({
+        ...base, type: 'gif', el: gif.canvas, gif,
+        width: gif.canvas.width, height: gif.canvas.height, duration: gif.duration,
+      }, sourceCrop, cropAspectLocked)
+    }
+
     if (file.type.startsWith('image/')) {
       const image = await loadImage(url)
       return withSourceCrop({
@@ -136,7 +149,6 @@ export async function loadMedia(file: File, id: string = crypto.randomUUID(), so
         width: image.naturalWidth || image.width || 1,
         height: image.naturalHeight || image.height || 1,
         thumbUrl: url,
-        animated: file.type === 'image/gif',
       }, sourceCrop, cropAspectLocked)
     }
 

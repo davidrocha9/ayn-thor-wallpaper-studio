@@ -102,9 +102,9 @@ test('animated crops reference absolute original pixels without flattening frame
     toDataURL: () => 'data:image/jpeg;base64,crop',
   }) })
   const file = new File(['animated-frames'], 'scene.gif', { type: 'image/gif' })
-  const item = { type: 'image', animated: true, file, name: file.name, el: { naturalWidth: 1200, naturalHeight: 800 }, width: 400, height: 300, sourceCrop: { x: 100, y: 80, width: 400, height: 300 } }
+  const item = { type: 'gif', gif: { paint() {} }, file, name: file.name, el: { width: 1200, height: 800 }, width: 400, height: 300, sourceCrop: { x: 100, y: 80, width: 400, height: 300 } }
   const cropped = withSourceCrop(item, { x: 20, y: 30, width: 200, height: 100 }, true)
-  assert.equal(cropped.animated, true)
+  assert.equal(cropped.gif, item.gif)
   assert.equal(cropped.el, item.el)
   assert.equal(cropped.file, file)
   assert.deepEqual(cropped.sourceCrop, { x: 20, y: 30, width: 200, height: 100 })

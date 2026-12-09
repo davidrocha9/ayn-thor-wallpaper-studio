@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { disposeMedia, loadMedia } from '../src/lib/media.ts'
+import { disposeMedia, isMediaFile, loadMedia } from '../src/lib/media.ts'
 
 function replaceGlobal(t, name, value) {
   const original = Object.getOwnPropertyDescriptor(globalThis, name)
@@ -26,6 +26,19 @@ test('loaded images retain their original file and restored identity', async (t)
   assert.equal(item.name, file.name)
   assert.equal(item.width, 128)
   assert.equal(item.height, 64)
+})
+
+test('GIF files without a browser-provided media MIME type can still be imported', () => {
+  assert.equal(isMediaFile(new File([], 'wallpaper.GIF')), true)
+  assert.equal(isMediaFile(new File([], 'wallpaper.gif', { type: 'application/octet-stream' })), true)
+  assert.equal(isMediaFile(new File([], 'wallpaper.txt')), false)
+})
+
+test('invalid GIFs reject and release their temporary URL', async (t) => {
+  t.mock.method(URL, 'createObjectURL', () => 'blob:broken-gif')
+  const revoke = t.mock.method(URL, 'revokeObjectURL', () => {})
+  await assert.rejects(loadMedia(new File(['bad'], 'broken.gif')), /Invalid GIF/)
+  assert.deepEqual(revoke.mock.calls.map((call) => call.arguments), [['blob:broken-gif']])
 })
 
 test('failed image decoding revokes its temporary URL', async (t) => {
